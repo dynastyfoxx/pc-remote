@@ -1,0 +1,129 @@
+name: Build & Release PC Remote
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run headless server & security tests
+        timeout-minutes: 2
+        run: python -m unittest tests/test_server.py -v
+
+      - name: Generate icon & build PCRemote.exe
+        run: |
+          python make_icon.py
+          python -m PyInstaller --noconsole --onefile --clean --name PCRemote --icon icon.ico --add-data "index.html;." --add-data "CHANGELOG.json;." --add-data "PRIVACY.md;." --add-data "SECURITY.md;." --hidden-import pystray._win32 --collect-all soundcard --collect-all pycaw --collect-all comtypes app.py
+
+      - name: Generate SHA256SUMS-windows.txt
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\PCRemote.exe -Algorithm SHA256).Hash
+          "$hash  PCRemote.exe" | Out-File -Encoding ascii SHA256SUMS-windows.txt
+          Get-Content SHA256SUMS-windows.txt
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCRemote-Windows
+          path: |
+            dist/PCRemote.exe
+            SHA256SUMS-windows.txt
+
+      - name: Attach Windows build to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/PCRemote.exe
+            SHA256SUMS-windows.txt
+          generate_release_notes: true
+
+  build-macos:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache SwiftPM build
+        uses: actions/cache@v4
+        with:
+          path: mac_swiftui/.build
+          key: swiftpm-${{ runner.os }}-${{ hashFiles('mac_swiftui/Package.swift') }}
+
+      - name: Build SwiftUI companion app (release)
+        working-directory: mac_swiftui
+        run: swift build -c release
+
+      - name: Package PCRemote.app bundle & DMG
+        run: |
+          set -euo pipefail
+          APP="dist_mac/PCRemote.app"
+          rm -rf dist_mac
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/backend"
+          cp "mac_swiftui/.build/release/PCRemoteMac" "$APP/Contents/MacOS/PCRemoteMac"
+          chmod +x "$APP/Contents/MacOS/PCRemoteMac"
+          rsync -a --exclude ".git" --exclude "mac_swiftui" --exclude "dist_mac" --exclude "__pycache__" --exclude "*.pyc" ./ "$APP/Contents/Resources/backend/"
+          cat > "$APP/Contents/Info.plist" << 'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>PC Remote</string>
+            <key>CFBundleDisplayName</key><string>PC Remote</string>
+            <key>CFBundleIdentifier</key><string>com.yungtozo.pcremote</string>
+            <key>CFBundleVersion</key><string>5.0.2</string>
+            <key>CFBundleShortVersionString</key><string>5.0.2</string>
+            <key>CFBundleExecutable</key><string>PCRemoteMac</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>13.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>NSMicrophoneUsageDescription</key><string>PC Remote needs audio input access to stream Mac system audio through BlackHole 2ch.</string>
+            <key>NSScreenCaptureUsageDescription</key><string>PC Remote uses ScreenCaptureKit to stream your Mac screen with ultra-low latency.</string>
+          </dict>
+          </plist>
+          PLIST
+          codesign --force --deep --sign - "$APP"
+          hdiutil create -volname "PC Remote" -srcfolder "$APP" -ov -format UDZO dist_mac/PCRemote-macOS.dmg
+          shasum -a 256 dist_mac/PCRemote-macOS.dmg > SHA256SUMS-macos.txt
+          cat SHA256SUMS-macos.txt
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PCRemote-macOS
+          path: |
+            dist_mac/PCRemote-macOS.dmg
+            SHA256SUMS-macos.txt
+
+      - name: Attach macOS DMG to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist_mac/PCRemote-macOS.dmg
+            SHA256SUMS-macos.txt
+          generate_release_notes: true

@@ -1,0 +1,8 @@
+aiohttp>=3.9
+mss>=9.0
+Pillow>=10.0
+numpy>=1.24
+psutil>=5.9
+qrcode>=7.4
+pystray>=0.19
+pyobjc-framework-Quartz>=10.0

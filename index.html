@@ -1,0 +1,1558 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PC Remote">
+<meta name="theme-color" content="#0e1116">
+<link rel="apple-touch-icon" href="/icon.png">
+<title>PC Remote</title>
+<style>
+:root{--bg:#0e1116;--panel:#171b22;--btn:#212733;--btn2:#2e3646;--acc:#5ad1c4;--txt:#e9edf3;--mut:#8b95a7}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:-apple-system,"Segoe UI",Tahoma,sans-serif;overflow:hidden;overscroll-behavior:none}
+#app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#top{display:flex;align-items:center;gap:8px;padding:6px 14px;font-size:13px;color:var(--mut)}
+#dot{width:9px;height:9px;border-radius:50%;background:#e5484d}
+#dot.on{background:#30d158}
+#main{flex:1;display:flex;flex-direction:column;min-height:0;gap:8px;padding:0 8px}
+#screenwrap{position:relative;flex:1 1 auto;display:flex;justify-content:center;align-items:center;background:#000;border-radius:12px;overflow:hidden;min-height:160px}
+#screen{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain;touch-action:none;transform-origin:0 0}
+#zreset{position:absolute;top:6px;left:6px;display:none;height:30px;padding:0 10px;border:0;border-radius:15px;background:rgba(0,0,0,.6);color:#fff;font-size:13px;font-family:inherit;z-index:2}
+#topbtns{margin-inline-start:auto;display:flex;gap:6px}
+.tb{height:28px;padding:0 10px;border:0;border-radius:14px;background:var(--btn);color:var(--txt);font-size:12px;font-family:inherit}
+.tb:active{background:var(--btn2)}
+#pad{flex:0 0 22vh;min-height:92px;max-height:168px;background:var(--panel);border-radius:14px;display:flex;align-items:center;justify-content:center;color:#394357;font-size:14px;touch-action:none;border:1px solid #232a37}
+#pad.drag{border-color:var(--acc)}
+#bar{display:flex;gap:6px;padding:8px}
+.b{flex:1;height:50px;border:0;border-radius:12px;background:var(--btn);color:var(--txt);font-size:15px;font-family:inherit}
+.b:active{background:var(--btn2)}
+.b.on{background:var(--acc);color:#07201d}
+#backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
+#backdrop.open{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--panel);border-radius:18px 18px 0 0;padding:10px 10px calc(12px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .2s;max-height:70vh;overflow:auto}
+#sheet.open{transform:none}
+#tabs{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;height:38px;padding:0 14px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:14px;font-family:inherit}
+.tab.on{background:var(--btn);color:var(--txt)}
+.pane{display:none}
+.pane.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px}
+.grid.g6{grid-template-columns:repeat(6,1fr)}
+.grid.g3{grid-template-columns:repeat(3,1fr)}
+.k{height:46px;border:0;border-radius:10px;background:var(--btn);color:var(--txt);font-size:14px;font-family:inherit;padding:0 4px}
+.k:active{background:var(--btn2)}
+.k.on{background:var(--acc);color:#07201d}
+.k.sm{height:38px;font-size:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 4px;font-size:15px}
+.row select{background:var(--btn);color:var(--txt);border:0;border-radius:8px;padding:8px;font-size:15px;font-family:inherit}
+.row input[type=range]{width:55%}
+#kb{position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none;font-size:16px}
+.row input[type=range]{accent-color:var(--acc)}
+.row2{padding:6px 4px;font-size:14px;color:var(--mut)}
+.k.danger{background:#4a2326;color:#ffb4b7}
+.k.wide{grid-column:1/-1}
+textarea.t,input.t{width:100%;background:var(--btn);color:var(--txt);border:0;border-radius:10px;padding:10px;font-size:15px;font-family:inherit;-webkit-user-select:text;user-select:text;margin-bottom:8px}
+textarea.t{height:84px;resize:none}
+#flist{margin:6px 0;max-height:34vh;overflow:auto}
+.fi{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #232a37;font-size:14px;color:var(--txt);text-decoration:none}
+.fi small{margin-inline-start:auto;color:var(--mut);direction:ltr}
+#msg{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#2b3342;color:#fff;padding:9px 16px;border-radius:20px;font-size:14px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#msg.show{opacity:1}
+@media (orientation:landscape){
+#main{flex-direction:row}
+#screenwrap{flex:1}
+#screen{max-height:calc(100vh - 96px);max-height:calc(100dvh - 96px)}
+#pad{flex:0 0 28%}
+#top{padding:2px 14px}
+#bar{padding:4px 8px}
+.b{height:40px}
+#sheet{max-height:88vh}
+}
+#dictbar{display:none;align-items:center;gap:8px;padding:6px 12px;background:#10261f;color:#b9f5e6;font-size:14px;margin:0 8px;border-radius:12px}
+#dictbar.on{display:flex}
+#dtxt{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#bar.lh{flex-direction:row-reverse}
+.b{font-size:14px}
+.fa{border:0;background:var(--btn);color:var(--txt);border-radius:8px;height:32px;min-width:34px;font-size:13px;font-family:inherit;padding:0 6px}
+.fn{flex:1;color:var(--txt);text-decoration:none;word-break:break-all;cursor:pointer}
+#pv{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;align-items:center;justify-content:center;z-index:40}
+#pv.show{display:flex}
+#pv img{max-width:100%;max-height:calc(100% - 76px);margin-bottom:58px;object-fit:contain;-webkit-touch-callout:default!important;-webkit-user-select:auto!important;user-select:auto!important}
+#pairov{position:fixed;inset:0;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;z-index:50;padding:24px;text-align:center;font-size:17px;line-height:1.7}
+#pairov.show{display:flex}
+.meter{height:6px;background:var(--btn);border-radius:3px;overflow:hidden;margin:3px 0 8px}
+.meter i{display:block;height:100%;background:var(--acc)}
+.st{font-size:13px;padding:0 4px}
+.k.full{width:100%}
+body.fs-mode #top,body.fs-mode #pad,body.fs-mode #bar{display:none!important}
+body.fs-mode #app{padding:0!important;background:#000}
+body.fs-mode #main{padding:0!important;gap:0!important}
+body.fs-mode #screenwrap{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;border-radius:0!important;z-index:9000;background:#000}
+body.fs-mode #screen,body.fs-mode #screenv{width:100%!important;height:100%!important;max-width:100vw!important;max-height:100vh!important;max-height:100dvh!important;object-fit:contain!important}
+#fsExit{display:none;position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:9005;border:0;border-radius:18px;background:rgba(0,0,0,.55);color:#fff;padding:7px 14px;font:13px system-ui,sans-serif;backdrop-filter:blur(6px)}
+body.fs-mode #fsExit{display:block}
+/* Auto Desktop Mode (Mac/Windows/Laptop with mouse/trackpad): hide touch pad & maximize remote screen */
+body.desktop-mode #view,body.desktop-mode #view img,body.desktop-mode #view video{cursor:none}body.desktop-mode #pad,body.desktop-mode #padtog,body.nopad #pad{display:none!important}
+#pvbar{position:fixed;left:0;right:0;bottom:0;z-index:42;display:flex;gap:10px;justify-content:center;align-items:center;padding:12px 16px calc(14px + env(safe-area-inset-bottom));background:rgba(15,20,28,.92);border-top:1px solid #263042}
+#pvbar button{flex:1;max-width:190px;height:44px;border:0;border-radius:12px;font:600 14px system-ui,sans-serif;cursor:pointer}
+#pvclose{background:#2a3342;color:#fff}
+#pvsave{background:#1f9d76;color:#fff}
+body.desktop-mode #screenwrap{flex:1!important;height:100%!important;max-height:none!important}
+body.desktop-mode #screen,body.desktop-mode #screenv{max-width:100%!important;max-height:calc(100dvh - 96px)!important;width:auto!important;height:auto!important;cursor:default}
+body.desktop-mode #main{padding:0 10px!important}
+button,.k,.tb,.tab{touch-action:manipulation;-webkit-tap-highlight-color:transparent}#pad,#view{touch-action:none}
+</style>
+</head>
+<body>
+<button id="fsExit">✕ خروج</button>
+<div id="app">
+  <div id="top"><span id="dot"></span><span id="st">غير متصل</span>
+    <span id="topbtns"><button class="tb" id="bswitch" title="تبديل سريع بين البي سي والماك">⇄ تبديل</button><button class="tb" id="bmon" style="display:none">شاشة 1</button><button class="tb" id="padtog">إخفاء اللوحة</button><button class="tb" id="bfs">ملء الشاشة</button></span></div>
+  <div id="main">
+    <div id="screenwrap"><img id="screen" alt="" draggable="false"><video id="screenv" autoplay muted playsinline style="display:none;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;touch-action:none;transform-origin:0 0"></video><button id="zreset">إلغاء التكبير ×</button></div>
+    <div id="pad">لوحة اللمس</div>
+  </div>
+  <div id="dictbar"><span id="dtxt">أسمعك…</span><button class="tb" id="dstop">إيقاف</button></div>
+  <div id="bar">
+    <button class="b" id="bl" data-cap="input">نقر يسار</button>
+    <button class="b" id="br" data-cap="input">نقر يمين</button>
+    <button class="b" id="bk" data-cap="input">كيبورد</button>
+    <button class="b" id="bdict" data-cap="input">🎤</button>
+    <button class="b" id="bm">المزيد</button>
+  </div>
+</div>
+
+<div id="msg"></div>
+<div id="pairov"><div id="pairmsg"></div><button class="k full" id="pairretry" style="display:none;max-width:260px">إعادة المحاولة</button></div>
+<div id="pv"><img id="pvimg" alt=""><div id="pvbar"><button id="pvclose" type="button">✕ رجوع</button><button id="pvsave" type="button">حفظ إلى الصور</button></div></div>
+<textarea id="kb" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<div id="backdrop"></div>
+<div id="sheet">
+  <div id="tabs">
+    <button class="tab on" data-tab="keys" data-cap="input">مفاتيح</button>
+    <button class="tab" data-tab="short" data-cap="input">اختصارات</button>
+    <button class="tab" data-tab="media">صوت</button>
+    <button class="tab" data-tab="tools">أدوات</button>
+    <button class="tab" data-tab="sys">النظام</button>
+    <button class="tab" data-tab="files" data-cap="files_read">ملفات</button>
+    <button class="tab" data-tab="set">إعدادات</button>
+  </div>
+
+  <div class="pane on" id="p-keys">
+    <div class="grid">
+      <button class="k mod" data-mod="ctrl">Ctrl</button>
+      <button class="k mod" data-mod="alt">Alt</button>
+      <button class="k mod" data-mod="shift">Shift</button>
+      <button class="k mod" data-mod="win">Win</button>
+    </div>
+    <div class="grid">
+      <button class="k" data-k="esc">Esc</button>
+      <button class="k" data-k="tab">Tab</button>
+      <button class="k" data-k="backspace" data-rep>مسح ⌫</button>
+      <button class="k" data-k="delete">Del</button>
+      <button class="k" data-k="enter">Enter</button>
+      <button class="k" data-k="space" data-rep>مسافة</button>
+      <button class="k" data-k="alt+shift">تبديل اللغة</button>
+      <button class="k" data-k="insert">Ins</button>
+      <button class="k" data-k="home">Home</button>
+      <button class="k" data-k="end">End</button>
+      <button class="k" data-k="pageup" data-rep>PgUp</button>
+      <button class="k" data-k="pagedown" data-rep>PgDn</button>
+      <button class="k" data-k="left" data-rep>◀</button>
+      <button class="k" data-k="up" data-rep>▲</button>
+      <button class="k" data-k="down" data-rep>▼</button>
+      <button class="k" data-k="right" data-rep>▶</button>
+    </div>
+    <div class="grid g6">
+      <button class="k sm" data-k="f1">F1</button><button class="k sm" data-k="f2">F2</button>
+      <button class="k sm" data-k="f3">F3</button><button class="k sm" data-k="f4">F4</button>
+      <button class="k sm" data-k="f5">F5</button><button class="k sm" data-k="f6">F6</button>
+      <button class="k sm" data-k="f7">F7</button><button class="k sm" data-k="f8">F8</button>
+      <button class="k sm" data-k="f9">F9</button><button class="k sm" data-k="f10">F10</button>
+      <button class="k sm" data-k="f11">F11</button><button class="k sm" data-k="f12">F12</button>
+    </div>
+  </div>
+
+  <div class="pane" id="p-short">
+    <div class="grid">
+      <button class="k" data-k="ctrl+c">نسخ</button>
+      <button class="k" data-k="ctrl+v">لصق</button>
+      <button class="k" data-k="ctrl+x">قص</button>
+      <button class="k" data-k="ctrl+a">تحديد الكل</button>
+      <button class="k" data-k="ctrl+z">تراجع</button>
+      <button class="k" data-k="ctrl+y">إعادة</button>
+      <button class="k" data-k="ctrl+s">حفظ</button>
+      <button class="k" data-k="ctrl+f">بحث</button>
+      <button class="k" data-k="alt+tab">تبديل نافذة</button>
+      <button class="k" data-k="win+tab">كل النوافذ</button>
+      <button class="k" data-k="win+d">سطح المكتب</button>
+      <button class="k" data-k="win">قائمة ابدأ</button>
+      <button class="k" data-k="ctrl+t">تبويب جديد</button>
+      <button class="k" data-k="ctrl+w">إغلاق تبويب</button>
+      <button class="k" data-k="alt+f4">إغلاق نافذة</button>
+      <button class="k" data-k="ctrl+shift+esc">مدير المهام</button>
+      <button class="k" data-k="win+shift+s">لقطة شاشة</button>
+      <button class="k" data-k="win+l">قفل الجهاز</button>
+      <button class="k" data-k="f5">تحديث</button>
+      <button class="k" data-k="f11">ملء الشاشة</button>
+    </div>
+  </div>
+
+  <div class="pane" id="p-media">
+    <div id="volbox" style="display:none">
+      <div class="row"><span id="vlab">الصوت</span><input type="range" id="vol" min="0" max="100" step="1" style="width:62%"></div>
+      <div class="grid g3" style="grid-template-columns:1fr 1fr">
+        <button class="k" id="vmute">كتم / إلغاء الكتم</button>
+        <button class="k" id="baud">🔊 صوت الكمبيوتر هنا</button>
+      </div>
+      <div class="row"><span>مخرج الصوت</span><select id="dev" style="max-width:62%"></select></div>
+    </div>
+    <div id="volerr" class="row2" style="display:none"></div>
+    <div id="mixbox" data-cap="input"><div class="row2">مستوى كل برنامج</div><div id="mixlist"></div></div>
+    <div class="grid g3">
+      <button class="k" data-k="voldown" data-rep>صوت −</button>
+      <button class="k" data-k="mute">كتم</button>
+      <button class="k" data-k="volup" data-rep>صوت +</button>
+      <button class="k" data-k="prev">⏮ السابق</button>
+      <button class="k" data-k="playpause">⏯ تشغيل</button>
+      <button class="k" data-k="next">التالي ⏭</button>
+    </div>
+    <div class="grid">
+      <button class="k" data-k="left" data-rep>⏪ 5 ث</button>
+      <button class="k" data-k="space">يوتيوب ⏯</button>
+      <button class="k" data-k="right" data-rep>5 ث ⏩</button>
+      <button class="k" data-k="f">ملء الشاشة</button>
+    </div>
+  </div>
+
+
+  <div class="pane" id="p-tools">
+    <div data-cap="apps"><div class="row2">اختصاراتي</div><div class="grid" id="shgrid"></div></div>
+    <div data-cap="apps"><div class="row2">مشاهد</div><div class="grid" id="scgrid"></div></div>
+    <div data-cap="view"><div class="grid" style="grid-template-columns:1fr"><button class="k" id="shot">📷 لقطة شاشة (تنزيل)</button></div></div>
+    <div data-cap="input" id="brirow"><div class="row"><span>سطوع الشاشة</span><input type="range" id="bri" min="0" max="100" step="5"></div></div>
+    <div data-cap="view"><div class="row2">حالة الجهاز</div><div id="stats"></div></div>
+    <div data-cap="input"><div class="row2">النوافذ المفتوحة <button class="tb" id="winref">تحديث</button></div><div id="winlist"></div></div>
+    <div data-cap="apps"><div class="row2">أثقل البرامج <button class="tb" id="procref">تحديث</button></div><div id="proclist"></div></div>
+  </div>
+
+  <div class="pane" id="p-sys">
+    <div data-cap="power">
+      <div class="row2">الطاقة</div>
+      <div class="row"><span>تنفيذ بعد</span>
+        <select id="pdelay"><option value="0">الآن</option><option value="5">5 دقائق</option><option value="15">15 دقيقة</option><option value="30">30 دقيقة</option><option value="60">ساعة</option><option value="120">ساعتين</option></select></div>
+      <div class="grid" style="grid-template-columns:1fr 1fr">
+        <button class="k danger" data-power="shutdown">⏻ إطفاء</button>
+        <button class="k danger" data-power="restart">↻ إعادة تشغيل</button>
+        <button class="k" data-power="sleep">☾ سكون</button>
+        <button class="k" data-power="lock">🔒 قفل</button>
+        <button class="k wide" data-power="hibernate">إسبات (Hibernate)</button>
+        <button class="k wide" id="pcancel">إلغاء الإطفاء/المؤقت المجدول</button>
+      </div>
+    </div>
+    <div id="privbox" style="display:none">
+      <div class="row2">الخصوصية</div>
+      <button class="k full" id="privbtn">🛡 تشغيل وضع الخصوصية</button>
+      <div class="row2" id="privnote"></div>
+    </div>
+    <div data-cap="clip">
+      <div class="row2">الحافظة</div>
+      <textarea class="t" id="clip" placeholder="النص هنا" dir="auto"></textarea>
+      <div class="grid g3">
+        <button class="k" id="clipsend">أرسل للكمبيوتر</button>
+        <button class="k" id="clipget">اجلب من الكمبيوتر</button>
+        <button class="k" id="clipcopy">انسخ هنا</button>
+      </div>
+    </div>
+    <div class="row2">إيقاظ جهاز (Wake-on-LAN)</div>
+    <select class="t" id="wsel" style="display:none"></select>
+    <input class="t" id="wname" placeholder="اسم الجهاز (اختياري)">
+    <input class="t" id="wmac" placeholder="MAC مثل AA:BB:CC:DD:EE:FF" dir="ltr">
+    <input class="t" id="wbc" placeholder="عنوان البث (اختياري، مثل 192.168.1.255)" dir="ltr">
+    <div class="grid g3">
+      <button class="k" id="wsend">أيقظه</button>
+      <button class="k" id="wsave">احفظ</button>
+      <button class="k" id="wdel">احذف</button>
+    </div>
+  </div>
+
+  <div class="pane" id="p-files">
+    <div class="row2" id="fpath" dir="ltr" style="text-align:right">/</div>
+    <div class="grid g3">
+      <button class="k" id="fup">⬆ أعلى</button>
+      <button class="k" id="fupl" data-cap="files_write">📤 رفع</button>
+      <button class="k" id="fnew" data-cap="files_write">📁+ مجلد</button>
+    </div>
+    <input type="file" id="fin" multiple style="display:none">
+    <div id="fprog" class="row2"></div>
+    <div id="flist"></div>
+  </div>
+
+  <div class="pane" id="p-set">
+    <div class="row"><span>جودة الصورة</span>
+      <select id="sq"><option value="35">منخفضة</option><option value="55">متوسطة</option><option value="75">عالية</option></select></div>
+    <div class="row"><span>دقة البث</span>
+      <select id="sw"><option value="960">960</option><option value="1280">1280</option><option value="1600">1600</option><option value="1920">1920</option></select></div>
+    <div class="row"><span>الإطارات في الثانية</span>
+      <select id="sf"><option value="15">15</option><option value="24">24</option><option value="30">30</option><option value="45">45</option></select></div>
+    <div class="row"><span>حساسية الماوس</span><input type="range" id="ss" min="0.4" max="4" step="0.1"></div>
+    <div class="row"><span>سرعة التمرير</span><input type="range" id="sc" min="2" max="16" step="1"></div>
+    <div class="row"><span>عكس اتجاه التمرير</span><input type="checkbox" id="si"></div>
+    <div class="row"><span>اهتزاز عند اللمس (أندرويد)</span><input type="checkbox" id="sh"></div>
+    <div class="row"><span>وضع الألعاب (حركة ماوس خام)</span><input type="checkbox" id="sg"></div>
+    <div class="row"><span>وضع اليد اليسرى (عكس الأزرار)</span><input type="checkbox" id="slh"></div>
+    <div class="row"><span>محرك الفيديو</span>
+      <select id="sveng"><option value="mjpeg">MJPEG 4:4:4 (متوافق مع الكل)</option><option value="h264">H.264 GPU / NVENC (فائق السرعة)</option></select></div>
+    <div class="row"><span>جودة صوت الكمبيوتر</span>
+      <select id="saq"><option value="0">عالية (48kHz ستيريو 16-bit)</option><option value="1">متوسطة (24kHz ستيريو 16-bit)</option><option value="2">منخفضة (16kHz مونو 16-bit)</option></select></div>
+    <div class="row"><span>لغة الإملاء الصوتي</span>
+      <select id="sdl"><option value="ar-SA">العربية (السعودية)</option><option value="ar-EG">العربية (مصر)</option><option value="ar-AE">العربية (الإمارات)</option><option value="ar-KW">العربية (الكويت)</option><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option></select></div>
+    <div class="row2">الإملاء يستخدم خدمة التعرف على الكلام في متصفح الجوال (الصوت يمرّ عبر Google/Apple) ويحتاج HTTPS.</div>
+    <div class="grid" style="grid-template-columns:1fr;margin-top:8px"><button class="k" id="bcl">✨ ما الجديد / سجل التغييرات (v4.4)</button></div>
+    <div class="grid" style="margin-top:6px;grid-template-columns:1fr 1fr"><button class="k" id="reconnect">إعادة الاتصال</button><button class="k danger" id="logout">تسجيل خروج هذا الجهاز</button></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const ckGet = k => { try { const m = document.cookie.match(new RegExp('(?:^|; )pcr_' + k + '=([^;]*)')); return m ? decodeURIComponent(m[1]) : null; } catch (e) { return null; } };
+  const ckSet = (k, v) => { try { document.cookie = 'pcr_' + k + '=' + encodeURIComponent(v) + '; max-age=7776000; path=/; SameSite=Lax'; } catch (e) {} };
+  const ckDel = k => { try { document.cookie = 'pcr_' + k + '=; max-age=0; path=/; SameSite=Lax'; } catch (e) {} };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('pcr.' + k); if (v !== null) return v; const c = ckGet(k); return c === null ? d : c; } catch (e) { return ckGet(k) || d; } },
+    set(k, v) { try { localStorage.setItem('pcr.' + k, v); } catch (e) {} ckSet(k, v); },
+    del(k) { try { localStorage.removeItem('pcr.' + k); } catch (e) {} ckDel(k); }
+  };
+  let toastT = 0;
+  function toast(t) { const m = $('#msg'); m.textContent = t; m.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => m.classList.remove('show'), 2200); }
+
+  // ---- device token (pairing: the PC owner approves every new phone)
+  const P = new URLSearchParams(location.search);
+  let TOK = P.get('t') || store.get('token', '');
+  let PAIRKEY = P.get('p') || '';
+  if (P.get('t')) store.set('token', TOK);
+  const q = p => p + (p.includes('?') ? '&' : '?') + 't=' + encodeURIComponent(TOK);
+  const api = async (p, body) => {
+    const r = await fetch(q(p), body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (r.status === 401) { authLost(); throw new Error('auth'); }
+    return r.json().catch(() => ({ ok: false, error: 'HTTP ' + r.status }));
+  };
+  function authLost() { store.del('token'); TOK = ''; location.replace('/'); }
+  const pov = $('#pairov');
+  function pairMsg(t, retry) { pov.classList.add('show'); $('#pairmsg').textContent = t; $('#pairretry').style.display = retry ? '' : 'none'; }
+  const guessName = () => { const u = navigator.userAgent; return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : 'جهاز'; };
+  async function pairFlow() {
+    if (!PAIRKEY) {
+      const v = prompt('أدخل رمز الاقتران المكون من 6 أرقام (من نافذة البرنامج)');
+      if (!v) { pairMsg('افتح رابط الاقتران من برنامج الكمبيوتر أو امسح الباركود.', true); return false; }
+      PAIRKEY = v.trim();
+    }
+    let name = store.get('devname', '');
+    if (!name) { name = (prompt('اسم هذا الجهاز؟', guessName()) || guessName()).slice(0, 40); store.set('devname', name); }
+    pairMsg('أُرسل طلب الاقتران… وافق عليه من شاشة الكمبيوتر.');
+    let r;
+    try { r = await fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: PAIRKEY, name }) }).then(x => x.json()); }
+    catch (e) { pairMsg('تعذر الوصول للكمبيوتر.', true); return false; }
+    if (!r.ok) { pairMsg(r.error || 'فشل الاقتران', true); PAIRKEY = ''; return false; }
+    const until = Date.now() + (r.ttl || 90) * 1000 + 5000;
+    while (Date.now() < until) {
+      await new Promise(f => setTimeout(f, 1200));
+      let st;
+      try { st = await fetch('/api/pair/status?rid=' + encodeURIComponent(r.rid)).then(x => x.json()); } catch (e) { continue; }
+      if (st.status === 'approved') { TOK = st.token; store.set('token', TOK); pov.classList.remove('show'); return true; }
+      if (st.status === 'denied') { pairMsg('رفض الكمبيوتر الطلب.', true); return false; }
+      if (st.status === 'expired') break;
+    }
+    pairMsg('انتهت مهلة الطلب.', true);
+    return false;
+  }
+  async function boot() {
+    if (TOK) { try { const r = await fetch(q('/api/ping')); if (r.status === 401) { TOK = ''; store.del('token'); } } catch (e) {} }
+    if (!TOK && !(await pairFlow())) return;
+    history.replaceState(null, '', '/?t=' + encodeURIComponent(TOK));
+    const mf = document.createElement('link');
+    mf.rel = 'manifest'; mf.href = '/manifest.json?t=' + encodeURIComponent(TOK);
+    document.head.appendChild(mf);
+    connect(); startStream();
+    setTimeout(() => showChangelog(true), 800);
+  }
+  $('#pairretry').onclick = () => boot();
+
+  // ---- settings
+  const cfg = {
+    q: store.get('q', '55'), w: store.get('w', '1280'), fps: store.get('fps', '30'),
+    sens: parseFloat(store.get('sens', '1.4')), scr: parseFloat(store.get('scr', '6')),
+    inv: store.get('inv', '0') === '1', hap: store.get('hap', '1') === '1', gm: store.get('gm', '0') === '1',
+    mon: parseInt(store.get('mon', '1'), 10),
+    lh: store.get('lh', '0') === '1', aq: store.get('aq', '0'), dl: store.get('dl', 'ar-SA')
+  };
+  $('#sq').value = cfg.q; $('#sw').value = cfg.w; $('#sf').value = cfg.fps;
+  $('#ss').value = cfg.sens; $('#sc').value = cfg.scr;
+  $('#si').checked = cfg.inv; $('#sh').checked = cfg.hap; $('#sg').checked = cfg.gm;
+  $('#sq').onchange = e => { cfg.q = e.target.value; store.set('q', cfg.q); startStream(); };
+  $('#sw').onchange = e => { cfg.w = e.target.value; store.set('w', cfg.w); startStream(); };
+  $('#sf').onchange = e => { cfg.fps = e.target.value; store.set('fps', cfg.fps); startStream(); };
+  $('#ss').oninput = e => { cfg.sens = parseFloat(e.target.value); store.set('sens', cfg.sens); };
+  $('#sc').oninput = e => { cfg.scr = parseFloat(e.target.value); store.set('scr', cfg.scr); };
+  $('#si').onchange = e => { cfg.inv = e.target.checked; store.set('inv', cfg.inv ? '1' : '0'); };
+  $('#sh').onchange = e => { cfg.hap = e.target.checked; store.set('hap', cfg.hap ? '1' : '0'); hap(30); };
+  $('#sg').onchange = e => { cfg.gm = e.target.checked; store.set('gm', cfg.gm ? '1' : '0'); send({ t: 'gm', on: cfg.gm }); };
+  $('#reconnect').onclick = () => { startStream(); if (ws) ws.close(); };
+  $('#slh').checked = cfg.lh; $('#bar').classList.toggle('lh', cfg.lh);
+  $('#slh').onchange = e => { cfg.lh = e.target.checked; store.set('lh', cfg.lh ? '1' : '0'); $('#bar').classList.toggle('lh', cfg.lh); };
+  $('#saq').value = cfg.aq;
+  $('#saq').onchange = e => { cfg.aq = e.target.value; store.set('aq', cfg.aq); if (aws) { audioStop(); audioStart(); } };
+  $('#sdl').value = cfg.dl;
+  $('#sdl').onchange = e => { cfg.dl = e.target.value; store.set('dl', cfg.dl); if (dictOn) { dictStop(); dictStart(); } };
+  $('#logout').onclick = async () => {
+    if (!confirm('تسجيل خروج هذا الجهاز؟ سيحتاج اقتراناً جديداً.')) return;
+    try { await api('/api/logout', {}); } catch (e) {}
+    store.del('token'); location.replace('/');
+  };
+  const hap = (ms = 12) => { if (cfg.hap && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} } };
+
+  // ---- connection
+  let ws, wsOpen = false, imgOk = false, fails = 0, paused = false, rtt = 0, pingT = 0;
+  function status() {
+    const on = wsOpen && imgOk;
+    $('#dot').className = on ? 'on' : '';
+    $('#st').textContent = paused ? 'الكمبيوتر أوقف التحكم' : on ? 'متصل' + (rtt ? ' · ' + rtt + 'ms' : '') : (wsOpen ? 'جاري تحميل الشاشة…' : 'غير متصل');
+  }
+  async function checkAuth() {
+    try {
+      const r = await fetch(q('/api/ping'));
+      paused = r.status === 503;
+      if (r.status === 401) { authLost(); return; }
+    } catch (e) { paused = false; }
+    status();
+  }
+  function connect() {
+    ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?t=' + encodeURIComponent(TOK));
+    ws.onopen = () => {
+      wsOpen = true; fails = 0; paused = false; status(); lockScreen();
+      send({ t: 'mon', i: cfg.mon }); send({ t: 'gm', on: cfg.gm }); loadInfo();
+      clearInterval(pingT); pingT = setInterval(() => send({ t: 'p', n: Date.now() }), 3000); send({ t: 'p', n: Date.now() });
+    };
+    ws.onmessage = ev => { try { const j = JSON.parse(ev.data); if (j.p) { rtt = Date.now() - j.p; status(); } } catch (e) {} };
+    ws.onclose = () => { wsOpen = false; rtt = 0; clearInterval(pingT); status(); if (++fails >= 2) checkAuth(); setTimeout(connect, 1500); };
+    ws.onerror = () => ws.close();
+  }
+  const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  async function lockScreen() { try { await navigator.wakeLock.request('screen'); } catch (e) {} }
+
+  // Auto-detect desktop (Mac/PC/Laptop) vs touch phone/tablet
+  const IS_DESKTOP = window.matchMedia && window.matchMedia('(pointer: fine) and (hover: hover)').matches && navigator.maxTouchPoints <= 1;
+  if (IS_DESKTOP) document.body.classList.add('desktop-mode');
+  const img = $('#screen'), vid = $('#screenv'), wrap = $('#screenwrap');
+  let retry = 0, h264Abort = null, h264On = false, h264Url = '';
+  const H264_MIME = 'video/mp4; codecs="avc1.4D402A"';
+  cfg.veng = store.get('veng', 'mjpeg');
+  if ($('#sveng')) {
+    $('#sveng').value = cfg.veng;
+    $('#sveng').onchange = e => { cfg.veng = e.target.value; store.set('veng', cfg.veng); startStream(); };
+  }
+  function stopH264() {
+    if (h264Abort) { try { h264Abort.abort(); } catch (e) {} h264Abort = null; }
+    h264On = false;
+    vid.style.display = 'none';
+    vid.removeAttribute('src');
+    if (h264Url) { try { URL.revokeObjectURL(h264Url); } catch (e) {} h264Url = ''; }
+    img.style.display = 'block';
+  }
+  async function startH264() {
+    stopH264();
+    if (!window.MediaSource || !MediaSource.isTypeSupported(H264_MIME)) {
+      toast('المتصفح لا يدعم H.264 MSE، سيتم استخدام MJPEG');
+      cfg.veng = 'mjpeg'; if ($('#sveng')) $('#sveng').value = 'mjpeg';
+      startMjpeg(); return;
+    }
+    h264Abort = new AbortController();
+    const ms = new MediaSource();
+    h264Url = URL.createObjectURL(ms);
+    vid.src = h264Url;
+    vid.style.display = 'block';
+    img.style.display = 'none';
+    h264On = true;
+    imgOk = true; status();
+    ms.addEventListener('sourceopen', async () => {
+      let sb;
+      try { sb = ms.addSourceBuffer(H264_MIME); sb.mode = 'segments'; }
+      catch (e) { stopH264(); startMjpeg(); return; }
+      const queue = [];
+      let busy = false;
+      const pump = () => {
+        if (busy || !queue.length || sb.updating) return;
+        busy = true;
+        try { sb.appendBuffer(queue.shift()); } catch (e) { busy = false; }
+      };
+      sb.addEventListener('updateend', () => {
+        busy = false;
+        try {
+          if (vid.buffered.length) {
+            const end = vid.buffered.end(vid.buffered.length - 1);
+            if (end - vid.currentTime > 0.06) vid.currentTime = end - 0.02;
+            if (end - vid.buffered.start(0) > 8 && !sb.updating) sb.remove(0, end - 3);
+          }
+        } catch (e) {}
+        pump();
+      });
+      try {
+        const br = cfg.w >= 1920 ? 8000 : (cfg.w >= 1280 ? 5000 : 2500);
+        const url = '/h264?t=' + encodeURIComponent(TOK) + '&fps=' + Math.max(15, cfg.fps) + '&w=' + cfg.w + '&br=' + br + '&mon=' + cfg.mon + '&_=' + Date.now();
+        const res = await fetch(url, { signal: h264Abort.signal });
+        if (!res.ok || !res.body) { let _m = 'HTTP ' + res.status; try { const _j = await res.json(); if (_j && _j.error) _m = _j.error; } catch (x) {} throw new Error(_m); }
+        const reader = res.body.getReader();
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (value && value.byteLength) { queue.push(value); pump(); }
+        }
+      } catch (e) {
+        if (h264Abort && !h264Abort.signal.aborted) {
+          toast('تعذر H.264 (' + (e && e.message ? e.message.slice(0, 60) : 'خطأ') + ') — رجوع إلى MJPEG');
+          stopH264(); startMjpeg();
+        }
+      }
+    });
+  }
+  function startMjpeg() {
+    stopH264();
+    img.src = '/stream?t=' + encodeURIComponent(TOK) + '&q=' + cfg.q + '&w=' + cfg.w + '&fps=' + cfg.fps + '&mon=' + cfg.mon + '&_=' + Date.now();
+  }
+  function startStream() {
+    clearTimeout(retry); imgOk = false; status();
+    if (cfg.veng === 'h264') startH264();
+    else startMjpeg();
+  }
+  img.onload = () => { imgOk = true; status(); };
+  img.onerror = () => { if (!h264On) { imgOk = false; status(); retry = setTimeout(startStream, 1500); } };
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { img.removeAttribute('src'); imgOk = false; }
+    else { startStream(); lockScreen(); }
+  });
+
+  // ---- monitors
+  let mons = [];
+  function updMonBtn() {
+    const m = mons.find(x => x.i === cfg.mon) || mons[0];
+    if (m) $('#bmon').textContent = m.label;
+    $('#bmon').style.display = mons.length > 1 ? '' : 'none';
+  }
+  $('#bmon').onclick = () => {
+    if (mons.length < 2) return;
+    const k = mons.findIndex(x => x.i === cfg.mon);
+    cfg.mon = mons[(k + 1) % mons.length].i; store.set('mon', cfg.mon);
+    send({ t: 'mon', i: cfg.mon }); resetZoom(); startStream(); updMonBtn(); hap();
+  };
+  async function setFs(on) {
+    document.body.classList.toggle('fs-mode', !!on);
+    resetZoom();
+    try {
+      if (on) {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          await document.documentElement.requestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          try { await screen.orientation.lock('landscape'); } catch (e) {}
+        }
+      } else {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+        if (screen.orientation && screen.orientation.unlock) {
+          try { screen.orientation.unlock(); } catch (e) {}
+        }
+      }
+    } catch (e) { /* iOS Safari uses CSS fs-mode above seamlessly */ }
+    if (on) toast('لفّ الجوال بالعرض لأفضل رؤية');
+  }
+  $('#bfs').onclick = () => setFs(!document.body.classList.contains('fs-mode'));
+  $('#fsExit').onclick = () => setFs(false);
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('fs-mode') && document.documentElement.requestFullscreen) {
+      document.body.classList.remove('fs-mode');
+      resetZoom();
+    }
+  });
+
+  // ---- pointer motion (ultra-low latency: immediate 6ms coalesce instead of vsync rAF delay)
+  let accX = 0, accY = 0, accS = 0, accH = 0, mTimer = 0;
+  function flush() {
+    mTimer = 0;
+    const x = Math.trunc(accX), y = Math.trunc(accY);
+    if (x || y) { accX -= x; accY -= y; send({ t: 'm', x, y }); }
+    const sy = Math.trunc(accS), sx = Math.trunc(accH);
+    if (sy || sx) { accS -= sy; accH -= sx; send({ t: 's', y: sy, x: sx }); }
+  }
+  const kick = () => {
+    if (Math.abs(accX) + Math.abs(accY) >= 2 && !mTimer) { flush(); return; }
+    if (!mTimer) mTimer = setTimeout(flush, 6);
+  };
+  function addMove(dx, dy) {
+    const sp = Math.hypot(dx, dy);
+    const g = cfg.sens * (1 + Math.min(sp / 10, 2.2) * 0.6);
+    accX += dx * g; accY += dy * g; kick();
+  }
+  function addScroll(dx, dy) {
+    const k = cfg.inv ? -cfg.scr : cfg.scr;
+    accS += dy * k; accH += dx * k * -1; kick();
+  }
+
+  // ---- pinch zoom on the screen image
+  let zoom = { s: 1, tx: 0, ty: 0 };
+  function applyZoom() {
+    const _el = h264On ? vid : img;
+    _el.style.transform = zoom.s === 1 ? '' : `translate(${zoom.tx}px,${zoom.ty}px) scale(${zoom.s})`;
+    $('#zreset').style.display = zoom.s > 1.02 ? 'block' : 'none';
+  }
+  function resetZoom() { zoom = { s: 1, tx: 0, ty: 0 }; applyZoom(); }
+  $('#zreset').onclick = resetZoom;
+  function zoomBy(f, p, dx, dy) {
+    const _el = h264On ? vid : img;
+    const wr = wrap.getBoundingClientRect(), r = _el.getBoundingClientRect();
+    const bl = wr.left + _el.offsetLeft, bt = wr.top + _el.offsetTop;
+    const ns = Math.min(5, Math.max(1, zoom.s * f));
+    const lx = (p.x - dx - r.left) / zoom.s, ly = (p.y - dy - r.top) / zoom.s;
+    let left = p.x - lx * ns, top = p.y - ly * ns;
+    const W = _el.offsetWidth * ns, H = _el.offsetHeight * ns;
+    left = W <= wr.width ? wr.left + (wr.width - W) / 2 : Math.min(wr.left, Math.max(wr.right - W, left));
+    top = H <= wr.height ? wr.top + (wr.height - H) / 2 : Math.min(wr.top, Math.max(wr.bottom - H, top));
+    zoom = { s: ns, tx: left - bl, ty: top - bt };
+    applyZoom();
+  }
+
+  function centroid(ts) {
+    let x = 0, y = 0;
+    for (const t of ts) { x += t.clientX; y += t.clientY; }
+    return { x: x / ts.length, y: y / ts.length };
+  }
+  const dist = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY) || 1;
+  function sendAbs(t) {
+    const r = (h264On ? vid : img).getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const x = Math.min(Math.max((t.clientX - r.left) / r.width, 0), 1);
+    const y = Math.min(Math.max((t.clientY - r.top) / r.height, 0), 1);
+    send({ t: 'a', x, y });
+  }
+
+  function swipe3(dx, dy) {
+    hap(15);
+    if (Math.abs(dy) > Math.abs(dx)) sendKeys(dy < 0 ? ['win', 'tab'] : ['win', 'd']);
+    else sendKeys(dx > 0 ? ['alt', 'tab'] : ['alt', 'shift', 'tab']);
+  }
+  function gesture(el, abs) {
+    let st = null, lp = 0;
+    el.addEventListener('touchstart', e => {
+      e.preventDefault();
+      const ts = e.touches;
+      if (!st) st = { t0: performance.now(), moved: 0, max: 0, last: centroid(ts), drag: false, multi: false, pd: 1 };
+      st.max = Math.max(st.max, ts.length);
+      if (ts.length >= 3 && !st.p0) st.p0 = centroid(ts);
+      st.last = centroid(ts);
+      if (ts.length >= 2) st.pd = dist(ts);
+      clearTimeout(lp);
+      if (ts.length === 1 && st.max === 1) {
+        lp = setTimeout(() => {
+          if (st && st.max === 1 && st.moved < 10 && !st.drag) {
+            st.drag = true; send({ t: 'd', b: 'l' }); el.classList.add('drag'); hap(25);
+          }
+        }, 450);
+        if (abs) sendAbs(ts[0]);
+      } else st.multi = true;
+    }, { passive: false });
+
+    el.addEventListener('touchmove', e => {
+      e.preventDefault();
+      if (!st) return;
+      const ts = e.touches, p = centroid(ts);
+      const dx = p.x - st.last.x, dy = p.y - st.last.y;
+      st.last = p; st.moved += Math.hypot(dx, dy);
+      if (ts.length >= 3) { st.p1 = p; }
+      else if (ts.length >= 2) {
+        if (abs) { const d = dist(ts); zoomBy(d / st.pd, p, dx, dy); st.pd = d; }   // pinch = zoom, drag = pan
+        else addScroll(dx, dy);                                                      // pad: two fingers = scroll
+      } else if (!st.multi) { if (abs) sendAbs(ts[0]); else addMove(dx, dy); }
+    }, { passive: false });
+
+    const end = e => {
+      e.preventDefault();
+      if (!st) return;
+      if (e.touches.length > 0) { st.last = centroid(e.touches); if (e.touches.length >= 2) st.pd = dist(e.touches); return; }
+      clearTimeout(lp);
+      const dur = performance.now() - st.t0;
+      if (st.drag) { send({ t: 'u', b: 'l' }); el.classList.remove('drag'); }
+      else if (st.max >= 3 && st.p0 && st.p1 && Math.hypot(st.p1.x - st.p0.x, st.p1.y - st.p0.y) > 70) swipe3(st.p1.x - st.p0.x, st.p1.y - st.p0.y);
+      else if (st.moved < 12 && dur < 320) {
+        hap(10);
+        if (st.max === 1) send({ t: 'c', b: 'l' });
+        else if (st.max === 2) send({ t: 'c', b: 'r' });
+        else if (st.max >= 3) send({ t: 'c', b: 'm' });
+      }
+      st = null;
+    };
+    el.addEventListener('touchend', end, { passive: false });
+    el.addEventListener('touchcancel', end, { passive: false });
+  }
+  gesture($('#pad'), false);
+  gesture(img, true);
+  gesture(vid, true);
+
+  // ---- Mac / Desktop mouse, trackpad & wheel support (non-touch browsers)
+  function desktopMouse(el, abs) {
+    let down = false, lastX = 0, lastY = 0, moved = 0, btn = 'l';
+    el.addEventListener('contextmenu', e => {
+      e.preventDefault();
+      if (abs) sendAbs(e);
+      send({ t: 'c', b: 'r' });
+    });
+    el.addEventListener('mousedown', e => {
+      if (e.button === 2) return; // handled by contextmenu
+      e.preventDefault();
+      down = true; moved = 0; lastX = e.clientX; lastY = e.clientY;
+      btn = e.button === 1 ? 'm' : 'l';
+      if (abs) sendAbs(e);
+      send({ t: 'd', b: btn });
+    });
+    window.addEventListener('mousemove', e => {
+      if (abs) {
+        if (down || e.target === el) {
+          moved += Math.hypot(e.clientX - lastX, e.clientY - lastY);
+          lastX = e.clientX; lastY = e.clientY;
+          sendAbs(e);
+        }
+      } else if (down) {
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        moved += Math.hypot(dx, dy);
+        addMove(dx, dy);
+      }
+    });
+    window.addEventListener('mouseup', e => {
+      if (!down) return;
+      down = false;
+      send({ t: 'u', b: btn });
+    });
+    el.addEventListener('wheel', e => {
+      e.preventDefault();
+      const sy = Math.sign(-e.deltaY) * Math.min(Math.abs(e.deltaY), 120) * 1.2;
+      const sx = Math.sign(e.deltaX) * Math.min(Math.abs(e.deltaX), 120) * 1.2;
+      send({ t: 's', y: Math.trunc(sy), x: Math.trunc(sx) });
+    }, { passive: false });
+  }
+  desktopMouse($('#pad'), false);
+  desktopMouse(img, true);
+  desktopMouse(vid, true);
+
+  // ---- Mac / Desktop physical keyboard forwarding
+  const KEY_MAP = {
+    Enter: 'enter', Backspace: 'backspace', Tab: 'tab', Escape: 'esc',
+    Delete: 'delete', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+    Home: 'home', End: 'end', PageUp: 'pageup', PageDown: 'pagedown',
+  };
+  document.addEventListener('keydown', e => {
+    const tag = (document.activeElement && document.activeElement.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (!ws || ws.readyState !== 1) return;
+    const mods = [];
+    if (e.ctrlKey || e.metaKey) mods.push('ctrl');
+    if (e.altKey) mods.push('alt');
+    if (e.shiftKey) mods.push('shift');
+    if (KEY_MAP[e.key]) {
+      e.preventDefault();
+      sendKeys([...mods, KEY_MAP[e.key]]);
+    } else if (e.key === ' ' && !mods.length) {
+      e.preventDefault();
+      sendKeys(['space']);
+    } else if (e.key.length === 1 && (e.ctrlKey || e.metaKey || e.altKey)) {
+      e.preventDefault();
+      sendKeys([...mods, e.key.toLowerCase()]);
+    } else if (e.key.length === 1) {
+      e.preventDefault();
+      send({ t: 'txt', s: e.key });
+    }
+  });
+
+  // ---- keys
+  const mods = new Set();
+  document.querySelectorAll('.mod').forEach(b => {
+    b.addEventListener('click', () => {
+      const m = b.dataset.mod;
+      if (mods.has(m)) mods.delete(m); else mods.add(m);
+      b.classList.toggle('on', mods.has(m)); hap();
+    });
+  });
+  function clearMods() { mods.clear(); document.querySelectorAll('.mod').forEach(b => b.classList.remove('on')); }
+  function sendKeys(keys) {
+    const all = [...mods].filter(m => !keys.includes(m)).concat(keys);
+    send({ t: 'k', keys: all });
+    if (mods.size) clearMods();
+  }
+  function typeText(s) {
+    if (mods.size && s.length === 1) sendKeys([s.toLowerCase()]);
+    else send({ t: 'txt', s });
+  }
+
+  document.querySelectorAll('[data-k]').forEach(b => {
+    const keys = b.dataset.k.split('+');
+    let t1 = 0, t2 = 0;
+    const stop = () => { clearTimeout(t1); clearInterval(t2); };
+    b.addEventListener('pointerdown', e => {
+      e.preventDefault(); hap();
+      sendKeys(keys);
+      if (b.hasAttribute('data-rep')) t1 = setTimeout(() => { t2 = setInterval(() => sendKeys(keys), 90); }, 350);
+    });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, stop));
+  });
+
+  $('#bl').addEventListener('click', () => { hap(); send({ t: 'c', b: 'l' }); });
+  $('#br').addEventListener('click', () => { hap(); send({ t: 'c', b: 'r' }); });
+
+  // ---- soft keyboard
+  const kb = $('#kb'), SENT = '\u200b';
+  const resetKb = () => { kb.value = SENT; try { kb.setSelectionRange(1, 1); } catch (e) {} };
+  $('#bk').addEventListener('click', () => {
+    if (document.activeElement === kb) { kb.blur(); $('#bk').classList.remove('on'); }
+    else { kb.focus(); resetKb(); $('#bk').classList.add('on'); }
+  });
+  kb.addEventListener('blur', () => $('#bk').classList.remove('on'));
+  kb.addEventListener('input', e => {
+    if (e.isComposing) return;
+    const it = e.inputType || '';
+    if (it.startsWith('delete')) sendKeys(['backspace']);
+    else if (it === 'insertLineBreak' || it === 'insertParagraph') sendKeys(['enter']);
+    else { const s = (e.data != null ? e.data : kb.value).split(SENT).join(''); if (s) typeText(s); }
+    resetKb();
+  });
+  kb.addEventListener('compositionend', e => { if (e.data) typeText(e.data); resetKb(); });
+  const hw = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Escape: 'esc', Tab: 'tab', Enter: 'enter' };
+  kb.addEventListener('keydown', e => {
+    if (hw[e.key]) { e.preventDefault(); sendKeys([hw[e.key]]); }
+  });
+
+  // ---- sheet
+  const sheet = $('#sheet'), bd = $('#backdrop');
+  const setSheet = on => { sheet.classList.toggle('open', on); bd.classList.toggle('open', on); if (!on) { clearInterval(statT); statT = 0; } };
+  $('#bm').addEventListener('click', () => setSheet(!sheet.classList.contains('open')));
+  bd.addEventListener('click', () => setSheet(false));
+  function openTab(name) {
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.tab === name));
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'p-' + name));
+    clearInterval(statT); statT = 0;
+    if (name === 'files') loadFiles(curDir);
+    if (name === 'media') { loadInfo(); loadMixer(); }
+    if (name === 'tools') { loadInfo(); loadWindows(); loadProcs(); loadBrightness(); loadStats(); statT = setInterval(loadStats, 2000); }
+  }
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => openTab(t.dataset.tab)));
+
+  // ---- info: permissions, monitors, volume, output devices, privacy, shortcuts
+  let caps = [], privHot = 'Ctrl+Alt+Shift+P', statT = 0;
+  const can = c => caps.includes(c);
+  function applyCaps() {
+    document.querySelectorAll('[data-cap]').forEach(e => { e.style.display = can(e.dataset.cap) ? '' : 'none'; });
+    const on = document.querySelector('.tab.on');
+    if (on && on.style.display === 'none') openTab('media');
+  }
+  async function loadInfo() {
+    try {
+      const j = await api('/api/info');
+      if (!j.ok) return;
+      caps = j.caps || []; applyCaps();
+      const all = j.monitors || [];
+      mons = all.length > 2 ? all.slice(1).concat([all[0]]) : all.slice(1);
+      if (!mons.some(m => m.i === cfg.mon)) cfg.mon = mons.length ? mons[0].i : 1;
+      updMonBtn();
+      if (can('input')) {
+        if (j.volume) {
+          $('#volbox').style.display = ''; $('#volerr').style.display = 'none';
+          setVol(j.volume);
+        if (j.features) {
+          const mb = $('#mixbox'); if (mb) mb.style.display = j.features.mixer ? '' : 'none';
+          const br = $('#brirow'); if (br) br.style.display = j.features.brightness ? '' : 'none';
+        }
+          const sel = $('#dev'); sel.innerHTML = '';
+          (j.devices || []).forEach(d => { const o = document.createElement('option'); o.value = d.id; o.textContent = d.name; o.selected = d.cur; sel.appendChild(o); });
+        } else {
+          $('#volbox').style.display = 'none';
+          $('#volerr').style.display = ''; $('#volerr').textContent = 'التحكم الحقيقي بالصوت غير متاح (pycaw)';
+        }
+      }
+      privHot = (j.privacy && j.privacy.hotkey) || privHot;
+      drawPrivacy(j.privacy); drawShortcuts(j);
+    } catch (e) {}
+  }
+  let privOn = false;
+  function drawPrivacy(p) {
+    const box = $('#privbox');
+    if (!p || !p.available || !can('privacy')) { box.style.display = 'none'; return; }
+    box.style.display = ''; privOn = !!p.on;
+    $('#privbtn').textContent = privOn ? '🔓 إيقاف وضع الخصوصية' : '🛡 تشغيل وضع الخصوصية';
+    $('#privbtn').classList.toggle('on', privOn);
+    $('#privnote').textContent = 'عند التشغيل: شاشة الكمبيوتر سوداء وماوس/كيبورد الكمبيوتر معطّلان وأنت تتحكم من هنا. خروج طارئ على الكمبيوتر: ' + privHot;
+  }
+  $('#privbtn').onclick = async () => {
+    hap(30);
+    const r = await api('/api/privacy', { on: !privOn });
+    if (r.ok) { drawPrivacy({ available: true, on: r.on }); toast(r.msg || (r.on ? 'وضع الخصوصية يعمل' : 'تم الإيقاف')); }
+    else toast('فشل: ' + (r.error || ''));
+  };
+  function drawShortcuts(j) {
+    const fill = (id, items, path) => {
+      const g = $(id); g.innerHTML = '';
+      items.forEach(it => {
+        const b = document.createElement('button'); b.className = 'k'; b.textContent = it.name;
+        b.onclick = async () => { hap(); const r = await api(path, { id: it.id }); toast(r.ok ? 'تم' : 'فشل: ' + (r.error || '')); };
+        g.appendChild(b);
+      });
+      g.parentElement.style.display = items.length && can('apps') ? '' : 'none';
+    };
+    fill('#shgrid', j.shortcuts || [], '/api/run'); fill('#scgrid', j.scenes || [], '/api/scene');
+  }
+  async function loadMixer() {
+    if (!can('input')) return;
+    let r; try { r = await api('/api/mixer'); } catch (e) { return; }
+    const box = $('#mixlist'); box.innerHTML = '';
+    if (!r.ok) { box.textContent = 'غير متاح'; return; }
+    (r.apps || []).forEach(a => {
+      const row = document.createElement('div'); row.className = 'row';
+      const nm = document.createElement('span'); nm.textContent = a.name.replace(/\.exe$/i, '');
+      const sl = document.createElement('input'); sl.type = 'range'; sl.min = 0; sl.max = 100; sl.value = Math.round(a.v * 100); sl.style.width = '48%';
+      let t = 0; sl.oninput = () => { clearTimeout(t); t = setTimeout(() => api('/api/mixer', { pid: a.pid, v: sl.value / 100 }), 80); };
+      const mu = document.createElement('button'); mu.className = 'tb'; mu.textContent = a.m ? '🔇' : '🔊';
+      mu.onclick = () => { a.m = !a.m; mu.textContent = a.m ? '🔇' : '🔊'; api('/api/mixer', { pid: a.pid, mute: a.m }); };
+      row.append(nm, sl, mu); box.appendChild(row);
+    });
+    if (!box.children.length) box.textContent = r.note || 'لا توجد برامج تشغّل صوتاً الآن';
+  }
+  let volBusy = false;
+  function setVol(v) {
+    const val = Number(v.v || 0);
+    const pct = Math.max(0, Math.min(100, Math.round(val > 1 ? val : val * 100)));
+    const muted = !!(v.m || v.mute);
+    if (!volBusy) $('#vol').value = pct;
+    $('#vol').disabled = !!v.fixed;
+    $('#vlab').textContent = v.fixed ? 'الصوت: مقفل على Multi-Output' : 'الصوت ' + (muted ? '(مكتوم)' : pct + '%');
+  }
+  let volT = 0;
+  $('#vol').addEventListener('input', e => {
+    volBusy = true; clearTimeout(volT);
+    volT = setTimeout(async () => { try { setVol(await api('/api/vol', { v: e.target.value / 100 })); } catch (x) {} volBusy = false; }, 60);
+  });
+  $('#vmute').onclick = async () => { hap(); try { const cur = $('#vlab').textContent.includes('مكتوم'); setVol(await api('/api/vol', { mute: !cur })); } catch (e) {} };
+  $('#dev').onchange = async e => {
+    const r = await api('/api/device', { id: e.target.value });
+    toast(r.ok ? 'تم تغيير مخرج الصوت' : 'فشل التغيير: ' + (r.error || ''));
+    loadInfo();
+  };
+
+  // ---- PC audio -> phone
+  let actx = null, aws = null, nextT = 0, aEl = null, aDest = null, aGain = null, aStarted = false, aBytes = 0, aPeak = 0, aTimer = 0;
+  let aFmt = { rate: 24000, ch: 2, fmt: 's16' };
+  const MU = new Float32Array(256);
+  for (let i = 0; i < 256; i++) { const y = i / 127.5 - 1; MU[i] = Math.sign(y) * (Math.pow(256, Math.abs(y)) - 1) / 255; }
+  function audioStop() {
+    clearInterval(aTimer);
+    if (aws) { aws.onclose = null; aws.close(); aws = null; }
+    if (aEl) { try { aEl.pause(); } catch (e) {} aEl.srcObject = null; aEl = null; }
+    if (actx) { try { actx.close(); } catch (e) {} actx = null; }
+    aDest = null; aGain = null; aStarted = false;
+    $('#baud').classList.remove('on'); $('#baud').textContent = '🔊 صوت الكمبيوتر هنا';
+  }
+  async function audioStart() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      // Mac Safari & desktop browsers work cleanly at native sampleRate connected directly to destination.
+      actx = isIOS ? new AC({ sampleRate: 48000 }) : new AC();
+      if (isIOS) {
+        aDest = actx.createMediaStreamDestination();
+        aEl = new Audio(); aEl.setAttribute('playsinline', ''); aEl.srcObject = aDest.stream;
+        const pr = aEl.play(); if (pr && pr.catch) pr.catch(() => {});
+      } else {
+        aDest = null; aEl = null;
+      }
+      aGain = actx.createGain();
+      aGain.gain.setValueAtTime(0.0, actx.currentTime);
+      aGain.connect(aDest || actx.destination);
+      aStarted = false;
+      await actx.resume();
+    } catch (e) { toast('المتصفح لا يدعم تشغيل الصوت'); audioStop(); return; }
+    nextT = 0; aBytes = 0; aPeak = 0;
+    aws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/audio?t=' + encodeURIComponent(TOK) + '&aq=' + cfg.aq);
+    aws.binaryType = 'arraybuffer';
+    aws.onmessage = ev => {
+      if (typeof ev.data === 'string') {
+        try {
+          const j = JSON.parse(ev.data);
+          if (j.error) { toast('خطأ بصوت الكمبيوتر: ' + j.error); setTimeout(audioStop, 300); }
+          else if (j.rate) aFmt = j;
+        } catch (e) {}
+      } else playChunk(ev.data);
+    };
+    aws.onclose = () => audioStop();
+    $('#baud').classList.add('on');
+    aTimer = setInterval(() => {
+      $('#baud').textContent = '🔇 إيقاف · ' + (aBytes ? 'مستوى ' + Math.round(aPeak * 100) + '%' : 'لا يصل صوت');
+      aBytes = 0; aPeak = 0;
+    }, 1000);
+  }
+  function playChunk(buf) {
+    if (!actx) return;
+    if (actx.state === 'suspended') actx.resume();
+    const ch = aFmt.ch, chans = [];
+    let n, pk = 0;
+    if (aFmt.fmt === 'mu') {
+      const u = new Uint8Array(buf); n = (u.length / ch) | 0;
+      for (let c = 0; c < ch; c++) chans.push(new Float32Array(n));
+      for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) chans[c][i] = MU[u[i * ch + c]];
+    } else {
+      const s16 = new Int16Array(buf); n = (s16.length / ch) | 0;
+      for (let c = 0; c < ch; c++) chans.push(new Float32Array(n));
+      for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) chans[c][i] = s16[i * ch + c] / 32768;
+    }
+    for (let i = 0; i < n; i++) { const v = Math.abs(chans[0][i]); if (v > pk) pk = v; }
+    // Tiny 32-sample edge ramp prevents hard click/pop on packet jitter recovery
+    const now = actx.currentTime;
+    const aqNum = Number(cfg.aq) || 0;
+    const cushion = aqNum === 0 ? 0.06 : (aqNum === 1 ? 0.08 : 0.10);
+    const firstChunk = !aStarted;
+    const recovered = firstChunk || nextT < now + 0.008;
+    if (recovered) {
+      const ramp = Math.min(48, n);
+      for (let c = 0; c < ch; c++) for (let i = 0; i < ramp; i++) chans[c][i] *= (i / ramp);
+    }
+    const ab = actx.createBuffer(ch, n, aFmt.rate);
+    for (let c = 0; c < ch; c++) ab.copyToChannel(chans[c], c);
+    aBytes += buf.byteLength; if (pk > aPeak) aPeak = pk;
+    if (firstChunk) {
+      nextT = now + 0.18;  // 180ms startup cushion so Mac CoreAudio settles cleanly
+      aStarted = true;
+      if (aGain) {
+        try {
+          aGain.gain.cancelScheduledValues(now);
+          aGain.gain.setValueAtTime(0.0, now);
+          aGain.gain.linearRampToValueAtTime(1.0, nextT + 0.10);
+        } catch (e) {}
+      }
+    } else if (recovered) {
+      nextT = now + cushion;
+    }
+    if (nextT - now > 0.34) { nextT = now + cushion; return; }
+    const src = actx.createBufferSource(); src.buffer = ab; src.connect(aGain || aDest || actx.destination);
+    src.start(nextT); nextT += ab.duration;
+  }
+  $('#baud').onclick = () => { hap(); if (aws) audioStop(); else audioStart(); };
+
+  // ---- voice dictation (the phone's speech recognition -> typed on the PC; needs HTTPS)
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null, dictOn = false, lastFinal = '', lastAt = 0;
+  const VOICE_CMDS = [[/^(سطر جديد|السطر التالي|new line|newline)$/i, ['enter']], [/^(احذف|امسح|delete|backspace)$/i, ['backspace']]];
+  function dictSend(raw) {
+    const t = raw.trim(); if (!t) return;
+    const now = Date.now();
+    if (t === lastFinal && now - lastAt < 1500) return;       // Android Chrome sometimes repeats a final result
+    lastFinal = t; lastAt = now;
+    const bare = t.replace(/[.،,!؟?]+$/, '');
+    for (const [re, keys] of VOICE_CMDS) if (re.test(bare)) { sendKeys(keys); return; }
+    send({ t: 'txt', s: t + ' ' });
+  }
+  function dictStop() {
+    dictOn = false;
+    if (rec) { try { rec.onend = null; rec.stop(); } catch (e) {} rec = null; }
+    $('#dictbar').classList.remove('on'); $('#bdict').classList.remove('on');
+  }
+  function dictStart() {
+    if (!window.isSecureContext) {
+      toast('افتح المايك من كيبورد الجوال للإملاء الفوري (أو فعّل HTTPS للزر المباشر)');
+      if ($('#bk')) $('#bk').click();
+      return;
+    }
+    if (!SR) {
+      const kb = document.getElementById('kb');
+      if (kb) {
+        kb.focus();
+        toast('اضغط أيقونة المايك في كيبورد الآيفون للإملاء المباشر');
+      } else {
+        toast('استخدم زر المايك في كيبورد الجوال للإملاء المباشر');
+      }
+      return;
+    }
+    rec = new SR(); rec.lang = cfg.dl; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = ev => {
+      let interim = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        if (r.isFinal) dictSend(r[0].transcript); else interim += r[0].transcript;
+      }
+      $('#dtxt').textContent = interim || 'أسمعك…';
+    };
+    rec.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') { toast('اسمح بالميكروفون للموقع من إعدادات المتصفح'); dictStop(); } };
+    rec.onend = () => { if (dictOn) { try { rec.start(); } catch (e) {} } };
+    try { rec.start(); dictOn = true; } catch (e) { toast('تعذر بدء الإملاء'); return; }
+    $('#dictbar').classList.add('on'); $('#bdict').classList.add('on'); $('#dtxt').textContent = 'أسمعك…';
+  }
+  $('#bdict').onclick = () => { hap(); if (dictOn) dictStop(); else dictStart(); };
+  $('#dstop').onclick = dictStop;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) dictStop(); });
+
+  // ---- power (asks for the PIN when the PC has one)
+  async function unlockIfIdle(r) {
+    if (!r || !r.idle_locked) return r;
+    const pin = prompt('انتهت مهلة الخمول، أدخل PIN لفك القفل:');
+    if (!pin) return r;
+    const u = await api('/api/unlock', { pin });
+    if (u.ok) toast('تم فك القفل');
+    else toast(u.error || 'PIN غير صحيح');
+    return u;
+  }
+  async function apiPin(path, body) {
+    let r = await api(path, body);
+    if (r && r.idle_locked) {
+      const u = await unlockIfIdle(r);
+      if (u && u.ok) r = await api(path, body);
+    }
+    if (r && r.need_pin && !r.idle_locked) {
+      const pin = prompt(body.pin ? 'PIN غير صحيح، حاول مرة ثانية:' : 'أدخل PIN:');
+      if (!pin) return r;
+      r = await api(path, { ...body, pin });
+    }
+    return r;
+  }
+  const PN = { shutdown: 'إطفاء الكمبيوتر', restart: 'إعادة تشغيل الكمبيوتر', sleep: 'وضع السكون', lock: 'قفل الكمبيوتر', hibernate: 'الإسبات' };
+  document.querySelectorAll('[data-power]').forEach(b => b.addEventListener('click', async () => {
+    const a = b.dataset.power, sel = $('#pdelay'), delay = parseInt(sel.value, 10) * 60;
+    if (!confirm('تأكيد: ' + PN[a] + (delay ? ' بعد ' + sel.selectedOptions[0].textContent : '') + '؟')) return;
+    hap(40);
+    const r = await apiPin('/api/power', { action: a, delay });
+    toast(r.ok ? (delay ? 'تمت الجدولة' : 'تم الإرسال') : 'فشل: ' + (r.error || ''));
+  }));
+  $('#pcancel').onclick = async () => { const r = await api('/api/power/cancel', {}); toast(r.ok ? 'أُلغي المجدول' : 'فشل'); };
+
+  // ---- clipboard
+  const clip = $('#clip');
+  $('#clipsend').onclick = async () => { const r = await api('/api/clip', { text: clip.value }); toast(r.ok ? 'وصل للحافظة على الكمبيوتر' : 'فشل: ' + r.error); };
+  $('#clipget').onclick = async () => { const r = await api('/api/clip'); if (r.ok) { clip.value = r.text; toast('تم الجلب'); } else toast('فشل: ' + r.error); };
+  $('#clipcopy').onclick = async () => {
+    try { await navigator.clipboard.writeText(clip.value); toast('تم النسخ'); }
+    catch (e) { clip.select(); document.execCommand('copy'); toast('تم النسخ'); }
+  };
+
+  // ---- Wake-on-LAN (targets live on this phone)
+  let wol = []; try { wol = JSON.parse(store.get('wol', '[]')); } catch (e) {}
+  function drawWol() {
+    const s = $('#wsel'); s.innerHTML = '<option value="">— اختر جهاز محفوظ —</option>';
+    wol.forEach((w, i) => { const o = document.createElement('option'); o.value = i; o.textContent = w.name || w.mac; s.appendChild(o); });
+    s.style.display = wol.length ? '' : 'none';
+  }
+  $('#wsel').onchange = e => { const w = wol[e.target.value]; if (w) { $('#wname').value = w.name || ''; $('#wmac').value = w.mac; $('#wbc').value = w.bcast || ''; } };
+  $('#wsave').onclick = () => {
+    const mac = $('#wmac').value.trim(); if (!mac) return;
+    wol = wol.filter(w => w.mac.toLowerCase() !== mac.toLowerCase());
+    wol.push({ name: $('#wname').value.trim(), mac, bcast: $('#wbc').value.trim() });
+    store.set('wol', JSON.stringify(wol)); drawWol(); toast('تم الحفظ');
+  };
+  $('#wdel').onclick = () => {
+    const mac = $('#wmac').value.trim().toLowerCase();
+    wol = wol.filter(w => w.mac.toLowerCase() !== mac); store.set('wol', JSON.stringify(wol)); drawWol();
+  };
+  $('#wsend').onclick = async () => {
+    const r = await api('/api/wol', { mac: $('#wmac').value, bcast: $('#wbc').value });
+    toast(r.ok ? 'أُرسلت إشارة الإيقاظ' : 'فشل: ' + r.error);
+  };
+  drawWol();
+
+  // ---- files
+  let curDir = '';
+  const IMG = /\.(png|jpe?g|gif|webp|bmp)$/i;
+  const fmt = n => n > 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n > 1e6 ? (n / 1e6).toFixed(1) + ' MB' : n > 1e3 ? Math.round(n / 1e3) + ' KB' : n + ' B';
+  async function loadFiles(dir) {
+    let r; try { r = await api('/api/files?path=' + encodeURIComponent(dir)); } catch (e) { return; }
+    const list = $('#flist'); list.innerHTML = '';
+    if (!r.ok) { list.textContent = r.error; return; }
+    curDir = r.path; $('#fpath').textContent = '/' + r.path;
+    if (!r.items.length) list.innerHTML = '<div class="row2">المجلد فارغ. حط ملفات في مجلد المشاركة على الكمبيوتر أو ارفع من الجوال.</div>';
+    r.items.forEach(it => {
+      const rel = (curDir ? curDir + '/' : '') + it.name;
+      const row = document.createElement('div'); row.className = 'fi';
+      const nm = document.createElement('a'); nm.className = 'fn'; nm.textContent = (it.dir ? '📁 ' : '📄 ') + it.name;
+      if (it.dir) nm.onclick = () => loadFiles(rel);
+      else { nm.href = '#'; nm.onclick = e => { e.preventDefault(); const dlUrl = q('/api/dl?path=' + encodeURIComponent(rel)); if (IMG.test(it.name)) openPv(dlUrl + '&inline=1', it.name); else saveFileInline(dlUrl, it.name); }; }
+      row.appendChild(nm);
+      if (!it.dir) { const s = document.createElement('small'); s.textContent = fmt(it.size); row.appendChild(s); }
+      const act = (txt, fn, cap) => {
+        if (cap && !can(cap)) return;
+        const b = document.createElement('button'); b.className = 'fa'; b.textContent = txt; b.onclick = fn; row.appendChild(b);
+      };
+      if (!it.dir && IMG.test(it.name)) act('👁', () => openPv(q('/api/dl?path=' + encodeURIComponent(rel) + '&inline=1'), it.name));
+      if (it.dir) act('⬇ zip', () => { saveFileInline(q('/api/zip?path=' + encodeURIComponent(rel)), (it.name || 'folder') + '.zip'); });
+      act('✏', async () => {
+        const n = prompt('الاسم الجديد:', it.name); if (!n || n === it.name) return;
+        const x = await api('/api/fs', { op: 'rename', path: rel, name: n }); if (!x.ok) toast(x.error); loadFiles(curDir);
+      }, 'files_write');
+      act('🗑', async () => {
+        if (!confirm('حذف «' + it.name + '» نهائياً؟')) return;
+        const x = await apiPin('/api/fs', { op: 'delete', path: rel }); if (!x.ok) toast(x.error); loadFiles(curDir);
+      }, 'files_write');
+      list.appendChild(row);
+    });
+  }
+  let pvCur = { url: '', name: 'pc-image.png' };
+  const openPv = (url, name) => { pvCur = { url, name: name || 'pc-image.png' }; $('#pvimg').src = url; $('#pv').classList.add('show'); };
+  const closePv = () => { $('#pv').classList.remove('show'); const b = $('#pvimg').dataset.blob; if (b) { try { URL.revokeObjectURL(b); } catch (e) {} delete $('#pvimg').dataset.blob; } $('#pvimg').removeAttribute('src'); pvCur = { url: '', name: 'pc-image.png' }; };
+  if ($('#pvsave')) $('#pvsave').onclick = async e => {
+    e.stopPropagation(); hap();
+    if (!pvCur.url) return;
+    try {
+      const r = await fetch(pvCur.url);
+      const blob = await r.blob();
+      const file = new File([blob], pvCur.name, { type: blob.type || 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: pvCur.name });
+        return;
+      }
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      if (isIOS) {
+        toast('اضغط مطولاً على الصورة واختر «حفظ في الصور»');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = pvCur.name;
+      document.body.appendChild(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      toast('تم حفظ الصورة');
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      toast('تعذر الحفظ — اضغط مطولاً على الصورة');
+    }
+  };
+  $('#pv').onclick = e => { if (e.target === $('#pv') || e.target === $('#pvclose')) closePv(); };
+  if ($('#pvclose')) $('#pvclose').onclick = closePv;
+  $('#fup').onclick = () => loadFiles(curDir.includes('/') ? curDir.slice(0, curDir.lastIndexOf('/')) : '');
+  $('#fupl').onclick = () => $('#fin').click();
+  $('#fnew').onclick = async () => {
+    const n = prompt('اسم المجلد الجديد:'); if (!n) return;
+    const x = await api('/api/fs', { op: 'mkdir', path: curDir, name: n }); if (!x.ok) toast(x.error); loadFiles(curDir);
+  };
+  $('#fin').onchange = e => {
+    const files = [...e.target.files]; if (!files.length) return;
+    const fd = new FormData(); files.forEach(f => fd.append('f', f, f.name));
+    const x = new XMLHttpRequest();
+    x.open('POST', q('/api/upload?path=' + encodeURIComponent(curDir)));
+    x.upload.onprogress = ev => { if (ev.lengthComputable) $('#fprog').textContent = 'جاري الرفع… ' + Math.round(ev.loaded / ev.total * 100) + '%'; };
+    x.onload = () => {
+      let err = ''; try { err = JSON.parse(x.responseText).error || ''; } catch (e) {}
+      $('#fprog').textContent = x.status === 200 ? 'تم رفع ' + files.length + ' ملف' : 'فشل الرفع' + (err ? ': ' + err : '');
+      loadFiles(curDir);
+    };
+    x.onerror = () => { $('#fprog').textContent = 'فشل الرفع'; };
+    x.send(fd); e.target.value = '';
+  };
+
+  // ---- tools: windows, processes, device stats, brightness, screenshot
+  const mkRow = (title, actions) => {
+    const row = document.createElement('div'); row.className = 'fi';
+    const nm = document.createElement('a'); nm.className = 'fn'; nm.textContent = title.text; nm.onclick = title.fn || null; row.appendChild(nm);
+    actions.forEach(([txt, fn]) => { const b = document.createElement('button'); b.className = 'fa'; b.textContent = txt; b.onclick = fn; row.appendChild(b); });
+    return row;
+  };
+  async function loadWindows() {
+    if (!can('input')) return;
+    let r; try { r = await api('/api/windows'); } catch (e) { return; }
+    const box = $('#winlist'); box.innerHTML = '';
+    if (!r.ok) { box.textContent = r.error || ''; return; }
+    r.windows.forEach(w => {
+      const call = act => async () => { const x = await api('/api/windows', { act, h: w.h }); if (!x.ok) toast(x.error); setTimeout(loadWindows, 400); };
+      const acts = [['_', call('min')], ['□', call('max')]];
+      if (can('apps')) acts.push(['✕', call('close')]);
+      box.appendChild(mkRow({ text: (w.fg ? '● ' : '') + w.title, fn: call('focus') }, acts));
+    });
+  }
+  async function loadProcs() {
+    if (!can('apps')) return;
+    let r; try { r = await api('/api/procs'); } catch (e) { return; }
+    const box = $('#proclist'); box.innerHTML = '';
+    if (!r.ok) { box.textContent = r.error || ''; return; }
+    r.procs.slice(0, 25).forEach(p => {
+      box.appendChild(mkRow({ text: p.name + ' · ' + Math.round(p.mem) + ' MB · ' + p.cpu + '%' }, [['إنهاء', async () => {
+        if (!confirm('إنهاء ' + p.name + '؟ قد تضيع أعمال غير محفوظة.')) return;
+        const x = await apiPin('/api/procs', { pid: p.pid }); toast(x.ok ? 'تم' : 'فشل: ' + (x.error || '')); setTimeout(loadProcs, 600);
+      }]]));
+    });
+  }
+  const meter = (label, pct) => {
+    const d = document.createElement('div'); d.className = 'st';
+    const l = document.createElement('div'); l.textContent = label;
+    const m = document.createElement('div'); m.className = 'meter';
+    const i = document.createElement('i'); i.style.width = Math.min(100, Math.max(0, pct)) + '%';
+    m.appendChild(i); d.append(l, m); return d;
+  };
+  const gb = n => (n / 1073741824).toFixed(1) + ' GB';
+  const kbs = n => n > 1e6 ? (n / 1e6).toFixed(1) + ' MB/s' : Math.round(n / 1e3) + ' KB/s';
+  async function loadStats() {
+    let r; try { r = await api('/api/stats'); } catch (e) { return; }
+    const box = $('#stats'); if (!r.ok) { box.textContent = r.error || ''; return; }
+    box.innerHTML = '';
+    box.appendChild(meter('المعالج ' + Math.round(r.cpu) + '%', r.cpu));
+    box.appendChild(meter('الذاكرة ' + gb(r.ram.used) + ' / ' + gb(r.ram.total), r.ram.pct));
+    if (r.disk) box.appendChild(meter('القرص ' + gb(r.disk.used) + ' / ' + gb(r.disk.total), r.disk.pct));
+    if (r.battery) box.appendChild(meter('البطارية ' + r.battery.pct + '%' + (r.battery.plugged ? ' (يشحن)' : ''), r.battery.pct));
+    const t = document.createElement('div'); t.className = 'st';
+    t.textContent = 'الشبكة ⬆ ' + kbs(r.net.up) + '  ⬇ ' + kbs(r.net.down) + ' · يعمل منذ ' + Math.floor(r.uptime / 3600) + ' س ' + Math.floor(r.uptime % 3600 / 60) + ' د';
+    box.appendChild(t);
+  }
+  async function loadBrightness() {
+    if (!can('input')) return;
+    let r; try { r = await api('/api/brightness'); } catch (e) { return; }
+    $('#brirow').style.display = r.ok ? '' : 'none';
+    if (r.ok) $('#bri').value = r.v;
+  }
+  let briT = 0;
+  $('#bri').addEventListener('input', e => { clearTimeout(briT); briT = setTimeout(() => api('/api/brightness', { v: parseInt(e.target.value, 10) }), 150); });
+  $('#winref').onclick = loadWindows;
+  $('#procref').onclick = loadProcs;
+  async function saveFileInline(url, fallbackName) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) { toast('تعذر حفظ الملف'); return; }
+      const blob = await r.blob();
+      const file = new File([blob], fallbackName, { type: blob.type || 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: fallbackName });
+        return;
+      }
+      const isImg = /\.(png|jpe?g|gif|webp|bmp)$/i.test(fallbackName) || (blob.type || '').startsWith('image/');
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      if (isImg && isIOS) {
+        const objUrl = URL.createObjectURL(blob);
+        $('#pvimg').dataset.blob = objUrl;
+        openPv(objUrl, fallbackName);
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = fallbackName;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      toast('تم حفظ الصورة');
+    } catch (e) {
+      if (e && e.name === 'AbortError') return;
+      toast('تعذر حفظ الصورة: ' + (e.message || ''));
+    }
+  }
+  $('#shot').onclick = () => { hap(); saveFileInline(q('/api/shot?mon=' + cfg.mon), 'pc-screenshot-' + Date.now() + '.png'); };
+
+  const applyPad = () => {
+    const off = store.get('nopad', '0') === '1';
+    document.body.classList.toggle('nopad', off);
+    if ($('#padtog')) $('#padtog').textContent = off ? 'لوحة اللمس' : 'إخفاء اللوحة';
+  };
+  if ($('#padtog')) $('#padtog').onclick = () => { hap(); store.set('nopad', store.get('nopad', '0') === '1' ? '0' : '1'); applyPad(); };
+  applyPad();
+  // ---- What's New / Changelog modal
+  async function showChangelog(autoOnce) {
+    if (!TOK) return;
+    try {
+      const r = await api('/api/changelog');
+      if (!r || !r.ok || !Array.isArray(r.releases) || !r.releases.length) return;
+      const cur = r.current || r.releases[0].version || '3.9';
+      if (autoOnce && store.get('seen_ver', '') === cur) return;
+      const secNames = [['added', '🟢 جديد (انضاف)'], ['improved', '🔵 تحسينات (تحسّن)'], ['fixed', '🟡 إصلاحات (تعدّل)'], ['removed', '⚪ إزالة (انشال)']];
+      const box = $('#clBody'); box.innerHTML = '';
+      $('#clTitle').textContent = '✨ ما الجديد — PC Remote v' + cur;
+      r.releases.forEach(rel => {
+        const h4 = document.createElement('div');
+        h4.style.cssText = 'font-weight:700;font-size:14.5px;margin:10px 0 6px;color:#e6edf3;border-bottom:1px solid #263042;padding-bottom:4px';
+        h4.textContent = 'الإصدار ' + rel.version + ' — ' + (rel.title || '');
+        box.appendChild(h4);
+        secNames.forEach(([k, lbl]) => {
+          const items = rel[k] || [];
+          if (!items.length) return;
+          const t = document.createElement('div');
+          t.style.cssText = 'font-weight:600;margin:6px 0 2px;color:#9fb0c7';
+          t.textContent = lbl;
+          box.appendChild(t);
+          const ul = document.createElement('ul');
+          ul.style.cssText = 'margin:0 0 6px;padding-right:18px';
+          items.forEach(it => { const li = document.createElement('li'); li.textContent = it; ul.appendChild(li); });
+          box.appendChild(ul);
+        });
+      });
+      const closeCl = () => { $('#clModal').style.display = 'none'; store.set('seen_ver', cur); };
+      $('#clClose').onclick = closeCl;
+      $('#clOk').onclick = closeCl;
+      $('#clModal').onclick = e => { if (e.target === $('#clModal')) closeCl(); };
+      $('#clModal').style.display = 'flex';
+    } catch (e) {}
+  }
+  if ($('#bcl')) $('#bcl').onclick = () => { hap(); showChangelog(false); };
+  boot();
+})();
+</script>
+
+<div id="clModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:9998;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#161d26;color:#e6edf3;max-width:460px;width:100%;max-height:82vh;display:flex;flex-direction:column;border-radius:16px;padding:18px;font-family:system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 20px 60px rgba(0,0,0,.6)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <strong id="clTitle" style="font-size:17px;color:#3dd6a8">✨ ما الجديد</strong>
+      <button id="clClose" type="button" style="background:#2b3342;color:#fff;border:0;border-radius:10px;padding:6px 12px;font-size:13px;cursor:pointer">إغلاق</button>
+    </div>
+    <div id="clBody" style="overflow:auto;font-size:13.5px;line-height:1.7;flex:1"></div>
+    <button id="clOk" type="button" style="margin-top:12px;background:#1f9d76;color:#fff;border:0;border-radius:10px;padding:10px;font-size:14px;font-weight:600;cursor:pointer">فهمت</button>
+  </div>
+</div>
+<div id="welcomeModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:9999;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#161d26;color:#e6edf3;max-width:440px;width:100%;border-radius:16px;padding:22px;font-family:system-ui,sans-serif;direction:rtl;text-align:right;box-shadow:0 20px 60px rgba(0,0,0,.6)">
+    <h2 style="margin:0 0 8px;font-size:20px">مرحباً بك في PC Remote 5.0</h2>
+    <p style="margin:0 0 12px;opacity:.85;font-size:14px">اتصال خاص وآمن بين جوالك وكمبيوترك عبر <b>Tailscale</b>:</p>
+    <ol style="margin:0 0 16px;padding-right:20px;line-height:1.8;font-size:14px">
+      <li>ثبّت <b>Tailscale</b> على الكمبيوتر وسجّل الدخول.</li>
+      <li>ثبّت تطبيق <b>Tailscale</b> على الجوال بنفس الحساب.</li>
+      <li>افتح الرابط أو امسح رمز <b>QR</b> من البرنامج.</li>
+      <li>وافق على طلب الاقتران من شاشة الكمبيوتر.</li>
+    </ol>
+    <div style="display:flex;gap:10px;justify-content:space-between;align-items:center">
+      <a href="/privacy" target="_blank" style="color:#58a6ff;font-size:13px">سياسة الخصوصية</a>
+      <button id="welcomeOk" style="background:#238636;color:#fff;border:0;border-radius:10px;padding:10px 20px;font-size:14px;cursor:pointer">فهمت، ابدأ</button>
+    </div>
+    <div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;opacity:.85;display:flex;flex-wrap:wrap;gap:10px;justify-content:center">
+      <a href="mailto:yungtozo2@gmail.com" style="color:#8b949e;text-decoration:none">✉ yungtozo2@gmail.com</a>
+      <a href="https://instagram.com/yungtozo" target="_blank" style="color:#8b949e;text-decoration:none">IG: @yungtozo</a>
+      <a href="https://x.com/povoflive" target="_blank" style="color:#8b949e;text-decoration:none">X: @povoflive</a>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  try {
+    if (!localStorage.getItem('pcr_welcomed')) {
+      const m = document.getElementById('welcomeModal');
+      if (m) {
+        m.style.display = 'flex';
+        document.getElementById('welcomeOk').onclick = () => {
+          localStorage.setItem('pcr_welcomed', '1');
+          m.style.display = 'none';
+        };
+      }
+    }
+    // Check for GitHub update silently if configured and paired
+    setTimeout(async () => {
+      try {
+        const sp = new URLSearchParams(location.search);
+        const tk = sp.get('t') || (window.localStorage && localStorage.getItem('pcr.token')) || '';
+        if (!tk) return;
+        const r = await fetch('/api/update?t=' + encodeURIComponent(tk));
+        if (!r.ok) return;
+        const d = await r.json();
+        if (d.has_update && d.url) {
+          const b = document.createElement('div');
+          b.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#1f6feb;color:#fff;padding:10px 16px;border-radius:12px;z-index:9998;font:13px system-ui,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.45)';
+          b.innerHTML = '<span>تحديث جديد متوفر: <b>v' + String(d.latest).replace(/</g,'') + '</b></span>';
+          const a = document.createElement('a');
+          a.href = d.url; a.target = '_blank'; a.rel = 'noopener';
+          a.textContent = 'تحميل';
+          a.style.cssText = 'background:#fff;color:#0969da;padding:4px 10px;border-radius:8px;text-decoration:none;font-weight:700';
+          const x = document.createElement('button');
+          x.textContent = '✕';
+          x.style.cssText = 'background:transparent;color:#fff;border:0;cursor:pointer;font-size:14px';
+          x.onclick = () => b.remove();
+          b.appendChild(a); b.appendChild(x);
+          document.body.appendChild(b);
+        }
+      } catch (e) {}
+    }, 3500);
+  } catch (e) {}
+})();
+</script>
+
+<div id="swModal" style="display:none;position:fixed;inset:0;background:rgba(5,8,16,.68);backdrop-filter:blur(12px);z-index:9996;align-items:center;justify-content:center;padding:16px">
+  <div style="width:100%;max-width:420px;background:rgba(20,25,36,.92);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px;color:#f3f6fc;box-shadow:0 20px 50px rgba(0,0,0,.55);direction:rtl">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <h3 style="margin:0;font-size:16px">⇄ التبديل السريع بين الأجهزة</h3>
+      <button class="tb" id="swClose">إغلاق</button>
+    </div>
+    <div id="swList" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
+    <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin-bottom:8px">
+      <input id="swName" placeholder="اسم الجهاز (مثلاً Mac)" style="background:#0f1420;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;color:#fff;font-size:13px">
+      <input id="swUrl" placeholder="http://100.x.x.x:8765" style="background:#0f1420;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:8px 10px;color:#fff;font-size:13px;direction:ltr">
+    </div>
+    <button class="k" id="swAdd" style="width:100%;padding:10px">+ حفظ الجهاز في القائمة</button>
+  </div>
+</div>
+<script>
+(() => {
+  const KEY = 'pcr.hosts.v1';
+  const readHosts = () => { try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; } };
+  const writeHosts = list => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch (e) {} };
+  const normUrl = u => String(u || '').trim().replace(/\/+$/, '');
+  function upsertCurrentHost(label) {
+    const url = normUrl(location.origin);
+    if (!url || url.startsWith('file:')) return;
+    const list = readHosts();
+    const curTok = (() => { try { return localStorage.getItem('pcr.token') || ''; } catch (e) { return ''; } })();
+    const ix = list.findIndex(x => normUrl(x.url) === url);
+    if (ix >= 0) {
+      if (label && !list[ix].name) list[ix].name = label;
+      if (curTok) list[ix].tok = curTok;
+    } else {
+      list.push({ name: label || (location.host), url, tok: curTok });
+    }
+    writeHosts(list);
+  }
+  function renderSwitch() {
+    upsertCurrentHost('');
+    const box = document.getElementById('swList');
+    if (!box) return;
+    const list = readHosts();
+    const curUrl = normUrl(location.origin);
+    box.innerHTML = '';
+    if (!list.length) { box.textContent = 'لا توجد أجهزة محفوظة بعد.'; return; }
+    list.forEach((h, i) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;gap:8px;align-items:center;background:rgba(255,255,255,.05);padding:8px 10px;border-radius:12px;border:1px solid ' + (normUrl(h.url) === curUrl ? '#4cc9a0' : 'rgba(255,255,255,.08)');
+      const go = document.createElement('button');
+      go.className = 'k';
+      go.style.cssText = 'flex:1;text-align:right;padding:8px 10px';
+      go.textContent = (normUrl(h.url) === curUrl ? '● ' : '') + (h.name || h.url) + '  (' + h.url.replace(/^https?:\/\//, '') + ')';
+      go.onclick = () => {
+        const target = normUrl(h.url) + (h.tok ? '/?t=' + encodeURIComponent(h.tok) : '/');
+        location.href = target;
+      };
+      const del = document.createElement('button');
+      del.className = 'tb';
+      del.textContent = 'حذف';
+      del.onclick = () => { const nx = readHosts(); nx.splice(i, 1); writeHosts(nx); renderSwitch(); };
+      row.append(go, del);
+      box.appendChild(row);
+    });
+  }
+  const bsw = document.getElementById('bswitch');
+  const mod = document.getElementById('swModal');
+  if (bsw && mod) {
+    bsw.onclick = () => { renderSwitch(); mod.style.display = 'flex'; };
+    document.getElementById('swClose').onclick = () => { mod.style.display = 'none'; };
+    mod.addEventListener('click', e => { if (e.target === mod) mod.style.display = 'none'; });
+    document.getElementById('swAdd').onclick = () => {
+      const name = document.getElementById('swName').value.trim();
+      let url = normUrl(document.getElementById('swUrl').value);
+      if (!url) return;
+      if (!/^https?:\/\//i.test(url)) url = 'http://' + url;
+      const list = readHosts();
+      const ix = list.findIndex(x => normUrl(x.url) === url);
+      if (ix >= 0) list[ix].name = name || list[ix].name;
+      else list.push({ name: name || url.replace(/^https?:\/\//, ''), url, tok: '' });
+      writeHosts(list);
+      document.getElementById('swName').value = '';
+      document.getElementById('swUrl').value = '';
+      renderSwitch();
+    };
+    upsertCurrentHost('');
+  }
+})();
+</script>
+</body>
+</html>
