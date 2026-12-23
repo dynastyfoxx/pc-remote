@@ -1,0 +1,138 @@
+name: Build & Release BridgeOne
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Run headless server & security tests
+        timeout-minutes: 2
+        run: python -m unittest tests/test_server.py -v
+
+      - name: Generate icon & build BridgeOne.exe
+        run: |
+          python -m PyInstaller --noconsole --onefile --clean --name BridgeOne --icon icon.ico --add-data "icon.png;." --add-data "index.html;." --add-data "CHANGELOG.json;." --add-data "PRIVACY.md;." --add-data "SECURITY.md;." --hidden-import pystray._win32 --collect-all soundcard --collect-all pycaw --collect-all comtypes app.py
+
+      - name: Generate SHA256SUMS-windows.txt
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash dist\BridgeOne.exe -Algorithm SHA256).Hash
+          "$hash  BridgeOne.exe" | Out-File -Encoding ascii SHA256SUMS-windows.txt
+          Get-Content SHA256SUMS-windows.txt
+
+      - name: Upload Windows Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BridgeOne-Windows
+          path: |
+            dist/BridgeOne.exe
+            SHA256SUMS-windows.txt
+
+      - name: Attach Windows build to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/BridgeOne.exe
+            SHA256SUMS-windows.txt
+          generate_release_notes: true
+
+  build-macos:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache SwiftPM build
+        uses: actions/cache@v4
+        with:
+          path: mac_swiftui/.build
+          key: swiftpm-bridgeone-${{ runner.os }}-${{ hashFiles('mac_swiftui/Package.swift') }}
+
+      - name: Build SwiftUI BridgeOne app (release)
+        working-directory: mac_swiftui
+        run: swift build -c release
+
+      - name: Package BridgeOne.app bundle & DMG
+        run: |
+          set -euo pipefail
+          APP="dist_mac/BridgeOne.app"
+          rm -rf dist_mac
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/backend"
+          if [ -f "assets_icons/mac_icon.png" ]; then
+            rm -rf AppIcon.iconset && mkdir -p AppIcon.iconset
+            for sz in 16 32 128 256 512; do
+              sips -z $sz $sz assets_icons/mac_icon.png --out "AppIcon.iconset/icon_${sz}x${sz}.png" >/dev/null
+              sips -z $((sz*2)) $((sz*2)) assets_icons/mac_icon.png --out "AppIcon.iconset/icon_${sz}x${sz}@2x.png" >/dev/null
+            done
+            iconutil -c icns AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
+            rm -rf AppIcon.iconset
+          fi
+          cp "mac_swiftui/.build/release/BridgeOne" "$APP/Contents/MacOS/BridgeOne"
+          chmod +x "$APP/Contents/MacOS/BridgeOne"
+          rsync -a --exclude ".git" --exclude "mac_swiftui" --exclude "dist_mac" --exclude "__pycache__" --exclude "*.pyc" ./ "$APP/Contents/Resources/backend/"
+          cat > "$APP/Contents/Info.plist" << 'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>BridgeOne</string>
+            <key>CFBundleDisplayName</key><string>BridgeOne</string>
+            <key>CFBundleIdentifier</key><string>com.yungtozo.bridgeone</string>
+            <key>CFBundleVersion</key><string>6.0</string>
+            <key>CFBundleShortVersionString</key><string>6.0</string>
+            <key>CFBundleExecutable</key><string>BridgeOne</string>
+            <key>CFBundleIconFile</key><string>AppIcon</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>13.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>NSMicrophoneUsageDescription</key><string>BridgeOne needs audio input access to stream Mac system audio through BlackHole 2ch.</string>
+            <key>NSScreenCaptureUsageDescription</key><string>BridgeOne uses ScreenCaptureKit to stream your Mac screen with ultra-low latency.</string>
+          </dict>
+          </plist>
+          PLIST
+          codesign --force --deep --sign - "$APP"
+          hdiutil create -volname "BridgeOne" -srcfolder "$APP" -ov -format UDZO dist_mac/BridgeOne-macOS.dmg
+          shasum -a 256 dist_mac/BridgeOne-macOS.dmg > SHA256SUMS-macos.txt
+          cat SHA256SUMS-macos.txt
+
+      - name: Upload macOS Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: BridgeOne-macOS
+          path: |
+            dist_mac/BridgeOne-macOS.dmg
+            SHA256SUMS-macos.txt
+
+      - name: Attach macOS DMG to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist_mac/BridgeOne-macOS.dmg
+            SHA256SUMS-macos.txt
+          generate_release_notes: true
