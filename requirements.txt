@@ -1,0 +1,11 @@
+aiohttp>=3.10,<4
+mss>=9.0
+Pillow>=10.0
+qrcode>=7.4
+psutil>=5.9
+pystray>=0.19
+pyperclip>=1.8
+pycaw>=20230407
+comtypes>=1.2
+numpy>=1.24
+soundcard>=0.4.4
